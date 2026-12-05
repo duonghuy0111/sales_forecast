@@ -1,5 +1,5 @@
 -r base.txt
-ruff 
+ruff
 pre-commit
 pytest
 pytest-django
