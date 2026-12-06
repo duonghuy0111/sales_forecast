@@ -9,6 +9,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("accounts/", include("apps.accounts.urls")),
     path("users/", UserListView.as_view(), name="user-list"),
+    path("products/", include("apps.products.urls")),
     path("", DashboardView.as_view(), name="dashboard"),
 ]
 

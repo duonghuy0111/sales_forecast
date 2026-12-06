@@ -45,7 +45,13 @@
                                     <a class="nav-link text-white" href="{% url 'user-list' %}">Người dùng</a>
                                 </li>
                             {% endif %}
-                            <!-- Product, Order, Report: tam href="#"-->
+                            <!-- Order, Report: tam href="#"-->
+                            {% can "product" "view" as can_products %}
+                            {% if can_products %}
+                                <li class="nav-item">
+                                    <a class="nav-link text-white" href="{% url 'products:list' %}">Sản phẩm</a>
+                                </li>
+                            {% endif %}
                         </ul>
                     </div>
                 </aside>
