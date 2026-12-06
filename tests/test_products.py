@@ -146,6 +146,42 @@ def test_product_list_pagination(client):
 
 
 @pytest.mark.django_db
+def test_product_list_pagination_preserves_filters(client):
+    category = Category.objects.create(name="Laptop Category")
+
+    user = User.objects.create_user(
+        "filter-pagination@example.com",
+        "pw-12345678",
+        full_name="Filter Pagination User",
+        role="admin",
+    )
+    client.force_login(user)
+
+    Product.objects.bulk_create(
+        [
+            Product(
+                sku=f"LAPTOP-{i:03d}",
+                name=f"Laptop Product {i:03d}",
+                category=category,
+                price=100000,
+                cost_price=80000,
+                is_active=True,
+            )
+            for i in range(21)
+        ]
+    )
+
+    response = client.get("/products/?q=Laptop&page=2")
+
+    assert response.status_code == 200
+    assert len(response.context["products"]) == 1
+    assert response.context["products"][0].name == "Laptop Product 020"
+
+    content = response.content.decode()
+    assert 'href="?q=Laptop&amp;page=1"' in content
+
+
+@pytest.mark.django_db
 def test_inactive_product_is_not_displayed(client):
     category = Category.objects.create(name="Inactive Category")
 
@@ -249,3 +285,300 @@ def test_product_list_is_ordered_by_sku(client):
         "SKU-002",
         "SKU-003",
     ]
+
+
+@pytest.mark.django_db
+def test_product_search_by_name(client):
+    category = Category.objects.create(name="Search Category")
+    user = User.objects.create_user(
+        "search-name@example.com",
+        "pw-12345678",
+        full_name="Search User",
+        role="admin",
+    )
+    client.force_login(user)
+
+    Product.objects.create(
+        sku="DELL-001",
+        name="Laptop Dell",
+        category=category,
+        price=100000,
+        cost_price=80000,
+    )
+    Product.objects.create(
+        sku="PHONE-001",
+        name="iPhone 17",
+        category=category,
+        price=200000,
+        cost_price=150000,
+    )
+    response = client.get("/products/?q=Laptop")
+    assert response.status_code == 200
+    assert [p.name for p in response.context["products"]] == ["Laptop Dell"]
+
+
+@pytest.mark.django_db
+def test_product_search_by_sku(client):
+    category = Category.objects.create(name="SKU Search Category")
+    user = User.objects.create_user(
+        "search-sku@example.com",
+        "pw-12345678",
+        full_name="SKU Search User",
+        role="admin",
+    )
+    client.force_login(user)
+
+    Product.objects.create(
+        sku="DELL-001",
+        name="Computer A",
+        category=category,
+        price=100000,
+        cost_price=80000,
+    )
+    Product.objects.create(
+        sku="PHONE-001",
+        name="Computer B",
+        category=category,
+        price=100000,
+        cost_price=80000,
+    )
+    response = client.get("/products/?q=DELL-001")
+    assert response.status_code == 200
+    assert [p.sku for p in response.context["products"]] == ["DELL-001"]
+
+
+@pytest.mark.django_db
+def test_product_search_is_case_insensitive(client):
+    category = Category.objects.create(name="Case Category")
+    user = User.objects.create_user(
+        "search-case@example.com",
+        "pw-12345678",
+        full_name="Case User",
+        role="admin",
+    )
+    client.force_login(user)
+
+    Product.objects.create(
+        sku="LAPTOP-001",
+        name="Laptop Dell",
+        category=category,
+        price=100000,
+        cost_price=80000,
+    )
+
+    response = client.get("/products/?q=lApToP")
+
+    assert response.status_code == 200
+    assert [p.name for p in response.context["products"]] == ["Laptop Dell"]
+
+
+@pytest.mark.django_db
+def test_product_filter_by_category(client):
+    category_a = Category.objects.create(name="Category A")
+    category_b = Category.objects.create(name="Category B")
+    user = User.objects.create_user(
+        "category-filter@example.com",
+        "pw-12345678",
+        full_name="Category User",
+        role="admin",
+    )
+    client.force_login(user)
+
+    Product.objects.create(
+        sku="CAT-A",
+        name="Product A",
+        category=category_a,
+        price=100000,
+        cost_price=80000,
+    )
+    Product.objects.create(
+        sku="CAT-B",
+        name="Product B",
+        category=category_b,
+        price=100000,
+        cost_price=80000,
+    )
+
+    response = client.get(f"/products/?category={category_a.pk}")
+
+    assert response.status_code == 200
+    assert [p.sku for p in response.context["products"]] == ["CAT-A"]
+
+
+@pytest.mark.parametrize(
+    ("stock", "quantities", "expected_skus"),
+    [
+        ("out", [0, 5, 10], ["STOCK-000"]),
+        ("low", [0, 5, 10], ["STOCK-005"]),
+        ("in", [0, 5, 10], ["STOCK-010"]),
+    ],
+)
+@pytest.mark.django_db
+def test_product_filter_by_stock(client, stock, quantities, expected_skus):
+    category = Category.objects.create(name="Stock Category")
+    user = User.objects.create_user(
+        f"stock-{stock}@example.com",
+        "pw-12345678",
+        full_name="Stock User",
+        role="admin",
+    )
+    client.force_login(user)
+
+    Product.objects.bulk_create(
+        [
+            Product(
+                sku=f"STOCK-{qty:03d}",
+                name=f"Product {qty}",
+                category=category,
+                price=100000,
+                cost_price=80000,
+                stock_qty=qty,
+                is_active=True,
+            )
+            for qty in quantities
+        ]
+    )
+
+    response = client.get(f"/products/?stock={stock}")
+
+    assert response.status_code == 200
+    assert [p.sku for p in response.context["products"]] == expected_skus
+
+
+@pytest.mark.django_db
+def test_product_filters_can_be_combined(client):
+    category_a = Category.objects.create(name="Combined A")
+    category_b = Category.objects.create(name="Combined B")
+    user = User.objects.create_user(
+        "combined@example.com",
+        "pw-12345678",
+        full_name="Combined User",
+        role="admin",
+    )
+    client.force_login(user)
+
+    Product.objects.create(
+        sku="LAPTOP-A",
+        name="Laptop Dell",
+        category=category_a,
+        price=100000,
+        cost_price=80000,
+        stock_qty=5,
+    )
+    Product.objects.create(
+        sku="LAPTOP-B",
+        name="Laptop HP",
+        category=category_b,
+        price=100000,
+        cost_price=80000,
+        stock_qty=5,
+    )
+    Product.objects.create(
+        sku="PHONE-A",
+        name="Phone",
+        category=category_a,
+        price=100000,
+        cost_price=80000,
+        stock_qty=5,
+    )
+
+    response = client.get(f"/products/?q=Laptop&category={category_a.pk}&stock=low")
+
+    assert response.status_code == 200
+    assert [p.sku for p in response.context["products"]] == ["LAPTOP-A"]
+
+
+@pytest.mark.django_db
+def test_invalid_category_filter_returns_200(client):
+    user = User.objects.create_user(
+        "invalid-category@example.com",
+        "pw-12345678",
+        full_name="Invalid Category User",
+        role="admin",
+    )
+    client.force_login(user)
+
+    response = client.get("/products/?category=abc")
+
+    assert response.status_code == 200
+    assert len(response.context["products"]) == 0
+
+
+@pytest.mark.django_db
+def test_product_search_is_safe_from_sql_injection(client):
+    category = Category.objects.create(name="SQL Category")
+    user = User.objects.create_user(
+        "sql@example.com",
+        "pw-12345678",
+        full_name="SQL User",
+        role="admin",
+    )
+    client.force_login(user)
+
+    Product.objects.create(
+        sku="SQL-001",
+        name="Normal Product",
+        category=category,
+        price=100000,
+        cost_price=80000,
+    )
+
+    response = client.get("/products/", {"q": "' OR '1'='1"})
+
+    assert response.status_code == 200
+    assert len(response.context["products"]) == 0
+
+
+@pytest.mark.django_db
+def test_product_search_escapes_xss_payload(client):
+    Category.objects.create(name="XSS Category")
+    user = User.objects.create_user(
+        "xss@example.com",
+        "pw-12345678",
+        full_name="XSS User",
+        role="admin",
+    )
+    client.force_login(user)
+
+    payload = "<script>alert(1)</script>"
+
+    response = client.get("/products/", {"q": payload})
+
+    assert response.status_code == 200
+    assert payload not in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_filtered_product_list_uses_limited_queries(
+    client,
+    django_assert_max_num_queries,
+):
+    category = Category.objects.create(name="Performance Category")
+    user = User.objects.create_user(
+        "filter-performance@example.com",
+        "pw-12345678",
+        full_name="Filter Performance User",
+        role="admin",
+    )
+    client.force_login(user)
+
+    Product.objects.bulk_create(
+        [
+            Product(
+                sku=f"PERF-{i:03d}",
+                name=f"Laptop {i:03d}",
+                category=category,
+                price=100000,
+                cost_price=80000,
+                stock_qty=5,
+                is_active=True,
+            )
+            for i in range(20)
+        ]
+    )
+
+    with django_assert_max_num_queries(6):
+        response = client.get("/products/?q=Laptop&stock=low")
+
+    assert response.status_code == 200
+    assert len(response.context["products"]) == 20
