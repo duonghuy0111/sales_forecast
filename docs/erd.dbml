@@ -1,0 +1,144 @@
+Project Sales_Demand_Forecasting_System {
+  database_type: 'MySQL'
+}
+
+Table accounts_user {
+  id bigint [pk, increment]
+  email varchar(254) [unique, not null]
+  password varchar(128) [not null]
+  full_name varchar(150)
+  role varchar(20) [not null, note: 'admin / warehouse_manager / sales_staff']
+  is_active boolean [not null, default: true]
+  created_at datetime
+  updated_at datetime
+}
+
+Table categories {
+  id bigint [pk, increment]
+  name varchar(100) [unique, not null]
+  description text
+  created_at datetime
+  updated_at datetime
+}
+
+Table products {
+  id bigint [pk, increment]
+  sku varchar(50) [unique, not null]
+  name varchar(200) [not null]
+  description text
+  category_id bigint [not null, ref: > categories.id]
+  price decimal(12,2) [not null]
+  cost_price decimal(12,2) [not null]
+  stock_qty int [not null, default: 0]
+  image varchar(255)
+  is_active boolean [not null, default: true]
+  created_at datetime
+  updated_at datetime
+
+  Indexes {
+    (category_id, is_active)
+  }
+}
+
+Table regions {
+  id bigint [pk, increment]
+  name varchar(100) [unique, not null]
+  created_at datetime
+}
+
+Table customers {
+  id bigint [pk, increment]
+  name varchar(150) [not null]
+  email varchar(254)
+  phone varchar(20)
+  customer_type varchar(20) [not null, note: 'retail / wholesale / business']
+  region_id bigint [not null, ref: > regions.id]
+  address text
+  created_at datetime
+  updated_at datetime
+
+  Indexes {
+    (region_id, customer_type)
+  }
+}
+
+Table orders {
+  id bigint [pk, increment]
+  order_code varchar(50) [unique, not null]
+  customer_id bigint [not null, ref: > customers.id]
+  staff_id bigint [not null, ref: > accounts_user.id]
+  status varchar(20) [not null, note: 'pending / shipping / delivered / cancelled']
+  shipping_address text [not null]
+  total decimal(14,2) [not null, default: 0]
+  created_at datetime
+  updated_at datetime
+
+  Indexes {
+    (created_at, status)
+    (customer_id, created_at)
+    (staff_id, created_at)
+  }
+}
+
+Table order_items {
+  id bigint [pk, increment]
+  order_id bigint [not null, ref: > orders.id]
+  product_id bigint [not null, ref: > products.id]
+  quantity int [not null]
+  unit_price decimal(12,2) [not null, note: 'Gia ban tai thoi diem giao dich']
+  unit_cost decimal(12,2) [not null, note: 'Gia von tai thoi diem giao dich']
+
+  Indexes {
+    (product_id)
+    (order_id, product_id) [unique]
+  }
+}
+
+Table stock_movements {
+  id bigint [pk, increment]
+  product_id bigint [not null, ref: > products.id]
+  qty_change int [not null, note: 'So duong: nhap kho; so am: xuat kho']
+  reason varchar(30) [not null, note: 'purchase / sale / adjustment / return']
+  order_id bigint [ref: > orders.id]
+  created_at datetime
+
+  Indexes {
+    (product_id, created_at)
+    (order_id)
+  }
+}
+
+Table forecasts {
+  id bigint [pk, increment]
+  product_id bigint [ref: > products.id]
+  category_id bigint [ref: > categories.id]
+  region_id bigint [ref: > regions.id]
+  customer_type varchar(20) [note: 'retail / wholesale / business; NULL if not applicable']
+  period_type varchar(10) [not null, note: 'week / month']
+  period_start date [not null]
+  predicted_qty decimal(12,2) [not null]
+  model_name varchar(50) [not null]
+  created_at datetime
+
+  Indexes {
+    (product_id, period_type, period_start)
+    (category_id, period_type, period_start)
+    (region_id, period_type, period_start)
+    (customer_type, period_type, period_start)
+  }
+}
+
+Table reorder_suggestions {
+  id bigint [pk, increment]
+  product_id bigint [not null, ref: > products.id]
+  forecast_id bigint [ref: > forecasts.id]
+  current_stock int [not null]
+  suggested_qty int [not null]
+  status varchar(20) [not null, default: 'pending', note: 'pending / approved / rejected']
+  created_at datetime
+
+  Indexes {
+    (product_id, created_at)
+    (status, created_at)
+  }
+}
