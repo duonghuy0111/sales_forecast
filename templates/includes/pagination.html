@@ -1,3 +1,4 @@
+{% load query %}
 {% if page_obj.paginator.num_pages > 1 %}
     <nav aria-label="Phân trang">
         <ul class="pagination justify-content-center">
@@ -5,7 +6,7 @@
             {% if page_obj.has_previous %}
                 <li class="page-item">
                     <a class="page-link"
-                       href="{{ page_url }}?page={{ page_obj.previous_page_number }}">Trước</a>
+                       href="?{% url_replace page=page_obj.previous_page_number %}">Trước</a>
                 </li>
             {% else %}
                 <li class="page-item disabled">
@@ -23,7 +24,7 @@
             {% if page_obj.has_next %}
                 <li class="page-item">
                     <a class="page-link"
-                       href="{{ page_url }}?page={{ page_obj.next_page_number }}">Tiếp</a>
+                       href="?{% url_replace page=page_obj.next_page_number %}">Tiếp</a>
                 </li>
             {% else %}
                 <li class="page-item disabled">

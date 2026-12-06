@@ -26,6 +26,7 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.core",
     "apps.products",
+    "django_filters",
 ]
 
 MIDDLEWARE = [

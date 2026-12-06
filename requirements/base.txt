@@ -3,3 +3,4 @@ mysqlclient
 django-environ
 argon2-cffi
 Pillow
+django-filter

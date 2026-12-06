@@ -1,6 +1,8 @@
 from django.core.validators import MinValueValidator
 from django.db import models
 
+LOW_STOCK_THRESHOLD = 10
+
 
 class Category(models.Model):
     name = models.CharField(max_length=100, unique=True)
