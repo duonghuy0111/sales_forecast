@@ -154,3 +154,4 @@ A normalized forecast-dimension model may be considered if the number of dimensi
 Combined scopes are not supported in version 1 unless explicitly required by the business.
 
 ## Ngày 2: Dữ liệu mẫu và trang danh sách
+## Ngày 3: Tìm kiếm và lọc
