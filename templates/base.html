@@ -26,7 +26,7 @@
         </nav>
         {% if user.is_authenticated %}
             <div class="d-flex">
-                <aside class="offcanvas-md offcanvas-start bg-dark text-white sidebar"
+                <aside class="offcanvas-md offcanvas-start bg-dark text-white sidebar min-vh-100"
                        id="sidebar"
                        tabindex="-1">
                     <div class="offcanvas-header d-md-none">
@@ -35,9 +35,16 @@
                                 data-bs-dismiss="offcanvas"></button>
                     </div>
                     <div class="offcanvas-body">
+                        {% load perms %}
                         <ul class="nav flex-column w-100">
                             <li class="nav-item"><a class="nav-link text-white"
                                                     href="{% url 'dashboard' %}">Dashboard</a></li>
+                            {% can "user" "view" as can_users %}
+                            {% if can_users %}
+                                <li class="nav-item">
+                                    <a class="nav-link text-white" href="{% url 'user-list' %}">Người dùng</a>
+                                </li>
+                            {% endif %}
                             <!-- Product, Order, Report: tam href="#"-->
                         </ul>
                     </div>
