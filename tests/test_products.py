@@ -206,3 +206,46 @@ def test_product_list_uses_select_related(
 
     assert response.status_code == 200
     assert len(response.context["products"]) == 20
+
+
+@pytest.mark.django_db
+def test_product_list_is_ordered_by_sku(client):
+    category = Category.objects.create(name="Ordering Category")
+
+    user = User.objects.create_user(
+        "ordering@example.com",
+        "pw-12345678",
+        full_name="Ordering User",
+        role="admin",
+    )
+    client.force_login(user)
+
+    Product.objects.create(
+        sku="SKU-003",
+        name="Apple",
+        category=category,
+        price=100000,
+        cost_price=80000,
+    )
+    Product.objects.create(
+        sku="SKU-001",
+        name="Zebra",
+        category=category,
+        price=100000,
+        cost_price=80000,
+    )
+    Product.objects.create(
+        sku="SKU-002",
+        name="Mango",
+        category=category,
+        price=100000,
+        cost_price=80000,
+    )
+    response = client.get("/products/")
+
+    assert response.status_code == 200
+    assert [product.sku for product in response.context["products"]] == [
+        "SKU-001",
+        "SKU-002",
+        "SKU-003",
+    ]

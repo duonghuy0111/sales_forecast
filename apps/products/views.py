@@ -13,4 +13,4 @@ class ProductListView(RoleRequiredMixin, ListView):
     paginate_by = 20
 
     def get_queryset(self):
-        return Product.objects.active().select_related("category").order_by("name", "id")
+        return Product.objects.active().select_related("category").order_by("sku")
