@@ -32,3 +32,5 @@ Keep the current local development environment on HTTP. Do not enable HTTPS-only
 Address the warnings during production deployment, after HTTPS and reverse-proxy configuration are established. Never reuse development secrets in production.
 
 These warnings are recorded as production deployment tasks, not treated as application runtime errors.
+-------------------------------------------------------
+## Ngày 7: Model sản phẩm
