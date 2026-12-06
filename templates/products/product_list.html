@@ -22,7 +22,7 @@
                             <td>{{ product.sku }}</td>
                             <td>{{ product.name }}</td>
                             <td>{{ product.category.name }}</td>
-                            <td class="text-end">{{ product.price|floatformat:2 }}</td>
+                            <td class="text-end">{{ product.price|floatformat:"0g" }} ₫</td>
                             <td class="text-end">
                                 {% if product.stock_qty < 10 %}
                                     <span class="badge bg-danger">{{ product.stock_qty }}</span>
