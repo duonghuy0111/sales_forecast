@@ -11,26 +11,28 @@
         <nav class="navbar navbar-dark bg-dark px-3">
             <span class="navbar-brand">Sales Forecast</span>
             {% if user.is_authenticated %}
-                <button class="btn btn-outline-light d-md-none"
+                <button type="button"
+                        class="btn btn-outline-light d-md-none"
                         data-bs-toggle="offcanvas"
                         data-bs-target="#sidebar">☰</button>
                 <div class="d-flex align-items-center gap-3 text-white">
                     <span>{{ user.full_name }} ({{ user.get_role_display }})</span>
                     <form method="post" action="{% url 'accounts:logout' %}">
                         {% csrf_token %}
-                        <button class="btn btn-outline-light btn-sm">Đăng xuất</button>
+                        <button type="submit" class="btn btn-outline-light btn-sm">Đăng xuất</button>
                     </form>
                 </div>
             {% endif %}
         </nav>
         {% if user.is_authenticated %}
             <div class="d-flex">
-                <aside class="offcanvas-md offcanvas-start bg-dark text-white"
+                <aside class="offcanvas-md offcanvas-start bg-dark text-white sidebar"
                        id="sidebar"
-                       tabindex="-1"
-                       style="width: 240px">
+                       tabindex="-1">
                     <div class="offcanvas-header d-md-none">
-                        <button class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+                        <button type="button"
+                                class="btn-close btn-close-white"
+                                data-bs-dismiss="offcanvas"></button>
                     </div>
                     <div class="offcanvas-body">
                         <ul class="nav flex-column w-100">
